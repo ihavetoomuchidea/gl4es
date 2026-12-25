@@ -1,41 +1,38 @@
-name: Build Windows Release
+name: Build GL4ES Windows
 
 on:
-  workflow_dispatch: # Bấm nút Run workflow thủ công trong tab Actions
+  workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ master, main ]
 
 jobs:
   build-windows:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout source code & submodules
+      - name: Checkout source code
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Setup Ninja & CMake
-        uses: lukka/get-cmake@latest
 
       - name: Setup MSVC Compiler
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Build project (Cargo)
-        run: cargo build --release
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: Package output executables
+      - name: Build GL4ES
+        run: cmake --build build --config Release --parallel
+
+      - name: Package output files
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist
-          Copy-Item -Path "target/release/*.exe" -Destination "dist/" -ErrorAction SilentlyContinue
+          Copy-Item -Path "bin/*" -Destination "dist/" -Recurse -ErrorAction SilentlyContinue
+          Copy-Item -Path "lib/*" -Destination "dist/" -Recurse -ErrorAction SilentlyContinue
+          Copy-Item -Path "build/Release/*" -Destination "dist/" -Recurse -ErrorAction SilentlyContinue
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: windows-build-release
+          name: gl4es-windows-release
           path: dist/
           if-no-files-found: warn
